@@ -225,7 +225,8 @@ dialog::backdrop {
 .splash-ripple {
   position: absolute;
   inset: 0;
-  border-radius: 50%;
+  /* same rounded square as the logo (rx 56 of 256) */
+  border-radius: 21.875%;
   border: 2px solid color-mix(in srgb, var(--accent) 70%, var(--primary));
   opacity: 0;
   /* forwards, not both: stays invisible until the iris is fully open */
