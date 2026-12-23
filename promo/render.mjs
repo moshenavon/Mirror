@@ -1,4 +1,4 @@
-/* node promo/render.mjs [--fps 60] [--workers 4] [--audio file.wav] [--out file.mp4]
+/* node promo/render.mjs [--fps 60] [--workers 4] [--lang en] [--audio file.wav] [--out file.mp4]
    node promo/render.mjs --stills 1,2.5,7 --out dir      (check frames)
    Needs Playwright with Chromium, and ffmpeg. */
 import http from "node:http";
@@ -24,7 +24,7 @@ const server = http.createServer(async (req, res) => {
   } catch { res.writeHead(404).end(); }
 }).listen(0, "127.0.0.1");
 await new Promise((r) => server.once("listening", r));
-const url = `http://127.0.0.1:${server.address().port}/promo/index.html`;
+const url = `http://127.0.0.1:${server.address().port}/promo/index.html?lang=${arg("lang", "he")}`;
 
 async function open() {
   // One tile per layer: Chromium depth-sorts tiles separately and can drop some of them in 3D scenes.

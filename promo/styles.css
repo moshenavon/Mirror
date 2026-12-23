@@ -8,7 +8,7 @@
 }
 * { box-sizing: border-box; margin: 0; }
 html, body { width: 1080px; height: 1920px; overflow: hidden; background: #050d24; }
-#film { position: absolute; inset: 0; overflow: clip; direction: rtl; }
+#film { position: absolute; inset: 0; overflow: clip; }
 body { font-family: Rubik, "Noto Color Emoji", sans-serif; color: var(--foreground); font-weight: 500; }
 b, h1, h2, h3 { font-weight: 800; }
 
@@ -56,7 +56,7 @@ section, .stage { position: absolute; inset: 0; }
 
 /* product UI */
 .top { display: flex; align-items: center; justify-content: space-between; height: 126px; margin: 0 -32px 38px; padding: 34px 44px 0; background: #ffffffe6; border-bottom: 2px solid var(--border); }
-.top .brand { display: flex; align-items: center; gap: 18px; font-weight: 800; font-size: 38px; direction: rtl; }
+.top .brand { display: flex; align-items: center; gap: 18px; font-weight: 800; font-size: 38px; }
 .top img { width: 58px; height: 58px; border-radius: 22%; }
 .av { display: inline-grid; place-items: center; flex: none; border-radius: 50%; color: #fff; font-weight: 600; width: 1.6em; height: 1.6em; }
 .av svg { width: 62%; height: 62%; }
@@ -76,11 +76,11 @@ section, .stage { position: absolute; inset: 0; }
 .dialog { position: absolute; left: 26px; top: 330px; width: 728px; padding: 38px; border-radius: 54px; background: var(--surface); }
 .dialog h3 { display: flex; align-items: center; gap: 20px; font-size: 46px; }
 .dialog .ta { height: 236px; margin-top: 26px; padding: 24px 30px; border: 3px solid var(--primary); border-radius: 26px; box-shadow: 0 0 0 5px #0a1a4422; font-size: 42px; line-height: 1.4; }
-.dialog .count { margin-top: 10px; text-align: left; font-size: 27px; color: var(--muted); }
+.dialog .count { margin-top: 10px; text-align: end; font-size: 27px; color: var(--muted); }
 .caret { display: inline-block; width: 4px; height: 1.05em; margin: 0 3px; vertical-align: -0.18em; background: var(--primary); }
 .anon { display: flex; align-items: center; gap: 22px; margin-top: 18px; padding: 26px; border-radius: 34px; border: 3px solid var(--border); background: #fff; font-size: 38px; font-weight: 600; }
 .anon .sw { position: relative; width: 96px; height: 54px; border-radius: 30px; background: color-mix(in srgb, var(--accent) calc(var(--on) * 100%), #cfdcec); }
-.anon .sw i { position: absolute; top: 5px; right: calc(5px + var(--on) * 42px); width: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px #0004; }
+.anon .sw i { position: absolute; top: 5px; inset-inline-start: calc(5px + var(--on) * 42px); width: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px #0004; }
 .anon svg { width: 46px; height: 46px; }
 .row { display: flex; gap: 22px; margin-top: 28px; }
 .toast { position: absolute; left: 40px; top: 620px; width: 700px; display: flex; align-items: center; justify-content: center; gap: 22px; padding: 30px 20px; border-radius: 38px; background: var(--primary); color: #fff; font-size: 42px; font-weight: 600; }
@@ -88,7 +88,7 @@ section, .stage { position: absolute; inset: 0; }
 /* floating insight cards */
 .note { position: absolute; left: 0; top: 0; width: 470px; min-height: 186px; padding: 26px 30px; border-radius: 38px; background: #fff; box-shadow: 0 34px 60px #0207218c, inset 0 -5px 0 #d5edff; font-size: 34px; line-height: 1.28; font-weight: 600; }
 .note .who { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 26px; color: var(--muted); }
-.note .em { position: absolute; left: -22px; top: -30px; font-size: 62px; }
+.note .em { position: absolute; inset-inline-end: -22px; top: -30px; font-size: 62px; }
 .note.old { background: #c9d5ea; color: #2a3a63; }
 .group { position: absolute; display: flex; align-items: center; gap: 14px; height: 68px; padding: 0 30px 0 34px; border-radius: 40px; background: var(--accent); font-size: 36px; font-weight: 800; white-space: nowrap; }
 .sprint { position: absolute; left: 190px; top: 470px; width: 700px; color: #cfe9ff; font-size: 34px; font-weight: 600; }
@@ -111,7 +111,8 @@ section, .stage { position: absolute; inset: 0; }
 .who2 { display: flex; justify-content: center; align-items: center; gap: 24px; margin-top: 32px; font-size: 62px; font-weight: 800; }
 .who2 .av { font-size: 46px; box-shadow: 0 0 0 7px var(--accent); }
 .quote { position: absolute; left: 40px; top: 545px; width: 700px; height: 400px; display: grid; place-items: center; padding: 30px 46px; border-radius: 60px; border: 2px solid var(--border); background: #fff; font-size: 62px; line-height: 1.22; font-weight: 600; text-align: center; text-wrap: balance; }
-.quote::before { content: "”"; position: absolute; top: -26px; right: 50px; font-size: 150px; line-height: 1; color: var(--accent); font-weight: 800; }
+.quote::before { content: "”"; position: absolute; top: -26px; inset-inline-start: 50px; font-size: 150px; line-height: 1; color: var(--accent); font-weight: 800; }
+[dir="ltr"] .quote::before { content: "“"; }
 .mk { position: absolute; left: 150px; top: 1010px; width: 480px; font-size: 42px; padding: 30px 20px; }
 
 /* tasks */
@@ -129,7 +130,10 @@ section, .stage { position: absolute; inset: 0; }
 #newtask { min-height: 296px; }
 
 /* hook, recap, end */
+[dir="ltr"] .task h4 span { background-position: left 55%; }
 .big { position: absolute; left: 50px; right: 50px; text-align: center; color: #fff; font-weight: 800; letter-spacing: -2px; line-height: 1.08; }
+[dir="ltr"] #h2 { font-size: 118px !important; white-space: nowrap; }
+[dir="ltr"] #h3 { font-size: 124px !important; white-space: nowrap; }
 .notif { position: absolute; left: 110px; top: 470px; width: 860px; display: flex; align-items: center; gap: 30px; padding: 38px 42px; border-radius: 54px; background: #ffffffee; box-shadow: 0 60px 110px #000a; font-size: 36px; color: var(--muted); }
 .notif .ic { display: grid; place-items: center; width: 124px; height: 124px; border-radius: 34px; background: var(--primary-soft); font-size: 70px; }
 .notif b { display: block; color: var(--foreground); font-size: 50px; }
