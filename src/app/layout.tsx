@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { UserMenu } from "@/components/user-menu";
 import { Logo } from "@/components/logo";
 import { MotionProvider } from "@/components/motion-provider";
+import { PullToRefresh } from "@/components/pull-to-refresh";
 import { SplashScreen } from "@/components/splash-screen";
 import { ThemeSync } from "@/components/theme-sync";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
@@ -70,6 +71,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Suspense>
           </div>
         </header>
+        <PullToRefresh />
         <MotionProvider>
           <div className="flex flex-1 flex-col">{children}</div>
         </MotionProvider>
