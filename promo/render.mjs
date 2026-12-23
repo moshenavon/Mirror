@@ -72,7 +72,7 @@ if (stills) {
   await writeFile(list, parts.map((p) => `file '${p}'`).join("\n"));
   const audio = arg("audio");
   execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", list, ...(audio ? ["-i", audio] : []),
-    "-vf", "scale=in_range=pc:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p",
+    "-vf", "scale=in_range=tv:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p",
     "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
     "-c:v", "libx264", "-preset", "medium", "-crf", arg("crf", "19"), "-maxrate", "9M", "-bufsize", "18M",
     ...(audio ? ["-c:a", "aac", "-b:a", "256k", "-ar", "48000"] : []),

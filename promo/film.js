@@ -78,9 +78,9 @@ $$("#s1 .lost").forEach((el, i) => {
 K("#h3", { z: [[4.35, 300], [4.85, 0, "expo"], [5.25, 0], [5.9, -3800, "in"]], o: [[4.35, 0], [4.55, 1, "lin"], [5.6, 1], [5.88, 0, "lin"]], rz: [[5.25, 0], [5.9, 70, "in"]] });
 
 /* ---------- 2 · logo ---------- */
-scene("s2", 5.95, 10.2, `<div class="stage"><div class="p3 abs" id="s2w" style="inset:0">
+scene("s2", 5.95, 10.2, `<div class="stage"><div class="p3 abs s2w" style="inset:0">
   ${[0, 1, 2].map(() => `<div class="ring" style="left:350px;top:480px;width:380px;height:380px"></div>`).join("")}
-  ${mark("m1", 380, 350, 480, 9)}
+  ${mark("m1", 380, 350, 480, 9)}</div></div><div class="stage"><div class="p3 abs s2w" style="inset:0">
   <div class="word" id="w1" style="top:930px">${[..."Mirror"].map((c) => `<span class="w" style="display:inline-block">${c}</span>`).join("")}</div>
   <div class="big" id="tag" style="top:1200px;font-size:80px;line-height:1.24;letter-spacing:-1px">${["הצוות כותב תובנות", "לאורך הספרינט,", "והרטרו *כבר *מוכן."].map((l) => `<div>${words(l)}</div>`).join("")}</div>
 </div></div>`);
@@ -90,7 +90,7 @@ K("#m1 .starpath", { s: [[6.25, 0], [7.15, 1, "spring"]], rz: [[6.25, -120], [7.
 K("#s2 .ring", { s: [[6.9, 1], [8.1, 4.4, "out"]], o: [[6.88, 0], [6.9, 0.8], [8, 0, "lin"]] }, { stagger: 0.16 });
 K("#w1 .w", { y: [[6.9, 90], [7.4, 0, "back"]], o: [[6.9, 0], [7.05, 1, "lin"]], rx: [[6.9, -80], [7.4, 0, "out"]] }, { stagger: 0.05 });
 K("#tag .w", { y: [[7.55, 50], [8, 0, "out"]], o: [[7.55, 0], [7.8, 1, "lin"]] }, { stagger: 0.09 });
-K("#s2w", { z: [[9.55, 0], [10.15, 1500, "in"]], o: [[9.8, 1], [10.12, 0, "lin"]] });
+K(".s2w", { z: [[9.55, 0], [10.15, 1500, "in"]], o: [[9.8, 1], [10.12, 0, "lin"]] });
 
 /* ---------- 3 · step 1: write ---------- */
 scene("s3", 9.9, 20.1, cap("c1", { n: 1, title: "כותבים *ברגע|*שזה *קורה", sub: "כמה שניות, ישר מהטלפון" }) + cap("c1b", { title: "גם *בלי *שם.", sub: "אפשר לשלוח בעילום שם מלא" }) + phone("p1", `
@@ -255,7 +255,7 @@ const ORBIT = ["happy", "idea", "party", "rocket", "strong"];
 scene("s8", 43.9, 48.1, `<div class="stage"><div class="p3 abs" style="inset:0">
   ${[0, 1].map(() => `<div class="ring" style="left:370px;top:400px;width:340px;height:340px"></div>`).join("")}
   ${ORBIT.map((k) => `<div class="abs orb" style="left:481px;top:500px;font-size:117px">${emo(k)}</div>`).join("")}
-  ${mark("m2", 340, 370, 400, 9)}
+  ${mark("m2", 340, 370, 400, 9)}</div></div><div class="stage"><div class="p3 abs" style="inset:0">
   <div class="word" id="w2" style="top:785px;font-size:150px">Mirror</div>
   <div class="big" id="end" style="top:1015px;font-size:104px">הרטרו הבא שלכם<br><span class="hl">מתחיל עכשיו.</span></div>
   <div class="url" id="url">mirror-six-gray.vercel.app</div><div class="url" id="goog" style="top:1685px;font-size:40px;color:#b9def9;direction:rtl">כניסה מהירה עם חשבון Google</div></div></div><div class="stage"><div class="cta" id="cta">פותחים צוות ומתחילים</div></div>`);
