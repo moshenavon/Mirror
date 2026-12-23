@@ -29,7 +29,7 @@ const STRINGS = {
     done: "✓ בוצע", progress: (n) => `${n} מתוך 3 בוצעו`,
     steps: [["כותבים", "לאורך הספרינט"], ["מדברים", "ברטרו שכבר מוכן"], ["משפרים", "כבר בספרינט הבא"]],
     end: ["הרטרו הבא שלכם", "מתחיל עכשיו."], cta: "פותחים צוות ומתחילים",
-    url: "mirror-six-gray.vercel.app", google: "כניסה מהירה עם חשבון Google",
+    google: "כניסה מהירה עם חשבון Google",
   },
   en: {
     dir: "ltr",
@@ -58,11 +58,13 @@ const STRINGS = {
     done: "✓ Done", progress: (n) => `${n} of 3 done`,
     steps: [["Write", "all sprint long"], ["Talk", "in a retro that's ready"], ["Improve", "by the next sprint"]],
     end: ["Your next retro", "starts now."], cta: "Create your team",
-    url: "", google: "Sign in with your Google account",
+    google: "Sign in with your Google account",
   },
 };
 const LANG = new URLSearchParams(location.search).get("lang") ?? "he";
 const L = STRINGS[LANG];
 document.documentElement.lang = LANG;
+/** ?format=square lays the same film out for 1080x1080. */
+const SQ = new URLSearchParams(location.search).get("format") === "square";
 /** +1 in Hebrew, -1 in left-to-right languages: mirrors sideways motion and positions. */
 const D = L.dir === "rtl" ? 1 : -1;

@@ -1,6 +1,7 @@
 /* Scenes. Times (seconds) follow CUES.md; the soundtrack is built on the same table. */
 const film = document.getElementById("film");
 film.dir = L.dir;
+document.body.classList.toggle("sq", SQ);
 const E = { happy: "1f604", sad: "1f622", idea: "1f4a1", warn: "26a0_fe0f", party: "1f389", think: "1f914", rocket: "1f680", star: "1f31f", strong: "1f4aa", clap: "1f44f" };
 const emo = (k, style = "") => `<span data-e="${E[k]}" style="${style}"></span>`;
 const PALE = ["#d9467a", "#2a83c6", "#3d2fb3", "#12805c", "#e0671e", "#8e44ad"];
@@ -24,7 +25,7 @@ const phone = (id, screen) => `<div class="stage"><div class="phone" id="${id}">
 const topbar = `<div class="top"><span class="brand"><img src="../public/logo.png">Mirror</span><span style="font-size:36px">${av(N1)}</span></div>`;
 const nav = (on) => `<div class="nav">${["✍️", "🏆", "🔍", "🎯", "⚙️"].map((icon, i) => `<span class="${i === on ? "on" : ""}">${icon} ${L.nav[i]}</span>`).join("")}</div>`;
 const words = (text) => text.split(" ").map((w) => `<span class="w${w.startsWith("*") ? " hl" : ""}">${w.replaceAll("*", "")} </span>`).join("");
-const cap = (id, { n, title, sub }) => `<div class="cap" id="${id}">${n ? `<span class="num">${n}</span>` : ""}${title.split("|").map((l) => `<span class="line">${words(l)}</span>`).join("")}${sub ? `<div class="sub">${sub}</div>` : ""}</div>`;
+const cap = (id, { n, title, sub }) => `<div class="cap${title.length <= 26 ? " short" : ""}" id="${id}">${n ? `<span class="num">${n}</span>` : ""}${title.split("|").map((l) => `<span class="line">${words(l)}</span>`).join("")}${sub ? `<div class="sub">${sub}</div>` : ""}</div>`;
 function capMotion(id, from, to) {
   if (document.querySelector(`#${id} .num`)) K(`#${id} .num`, { s: [[from, 0], [from + 0.5, 1, "back"]], ry: [[from, -180], [from + 0.7, 0, "out"]] });
   K(`#${id} .w`, { y: [[from + 0.05, 70], [from + 0.6, 0, "back"]], rx: [[from + 0.05, -90], [from + 0.6, 0, "out"]], o: [[from + 0.05, 0], [from + 0.25, 1, "lin"]] }, { stagger: 0.07 });
@@ -149,16 +150,17 @@ const CHAOS = [[40, 640, -14, 20], [560, 600, 9, -24], [300, 830, 5, 14], [20, 1
 const apart = (html) => `<div class="stage"><div class="p3 abs s4w" style="inset:0">${html}</div></div>`;
 scene("s4", 19.8, 24.15, cap("c2", { title: L.collect[0], sub: L.collect[1] }) + `<div class="sprint" style="--p:0"><span class="day"></span><div class="bar"><i></i></div></div>
   ${NOTES.map(([k, t, w]) => apart(note("fly", k, t, w))).join("")}
-  ${FIELDS.map(([k, l], i) => apart(`<div class="group" style="inset-inline-start:50px;top:${590 + i * 310}px">${emo(k, "font-size:44px")} ${l}</div>`)).join("")}`);
-document.querySelector("#c2").style.top = "150px";
+  ${FIELDS.map(([k, l], i) => apart(`<div class="group" style="inset-inline-start:${SQ && i % 2 ? 560 : 50}px;top:${SQ ? 584 + (i >> 1) * 478 : 590 + i * 310}px">${emo(k, "font-size:44px")} ${l}</div>`)).join("")}`);
+if (!SQ) document.querySelector("#c2").style.top = "150px";
 capMotion("c2", 19.95, 24);
 K("#s4 .sprint", { o: [[20, 0], [20.3, 1, "lin"], [22.4, 1], [22.65, 0, "lin"]], "--p": [[20.1, 0], [22.2, 1, "lin"]] });
 onFrame((t) => { document.querySelector("#s4 .day").textContent = L.day(Math.min(14, Math.max(1, Math.ceil(((t - 20.1) / 2.1) * 14)))); });
 $$("#s4 .fly").forEach((el, i) => {
-  const land = 20.25 + i * 0.25, [x, y, rz, ry] = CHAOS[i], row = i % 4, col = i < 4 ? 0 : 1, side = i % 2 ? 1 : -1, snap = 22.4 + row * 0.03;
+  const land = 20.25 + i * 0.25, [x, y0, rz, ry] = CHAOS[i], y = SQ ? 640 + (y0 - 600) * 0.8 : y0, row = i % 4, col = i < 4 ? 0 : 1,
+    [toCol, toY] = SQ ? [row % 2, 658 + (row >> 1) * 478 + col * 203] : [col, 672 + row * 310], side = i % 2 ? 1 : -1, snap = 22.4 + row * 0.03;
   K(el, {
-    x: [[land - 0.45, x + side * 900], [land, x, "out"], [snap, x], [snap + 0.4, (col === 1) === (D === 1) ? 50 : 560, "back"]],
-    y: [[land - 0.45, y - 700], [land, y, "out"], [snap, y], [snap + 0.4, 672 + row * 310, "back"]],
+    x: [[land - 0.45, x + side * 900], [land, x, "out"], [snap, x], [snap + 0.4, (toCol === 1) === (D === 1) ? 50 : 560, "back"]],
+    y: [[land - 0.45, y - 700], [land, y, "out"], [snap, y], [snap + 0.4, toY, "back"]],
     z: [[land - 0.45, 1000], [land, (i % 3) * 110 - 60, "out"], [snap, (i % 3) * 110], [snap + 0.4, 30, "back"]],
     rz: [[land - 0.45, rz * 5], [land + 0.1, rz, "out"], [snap, rz * 0.7], [snap + 0.4, 0, "back"]], ry: [[land - 0.45, ry * 4], [land + 0.1, ry, "out"], [snap, -ry * 0.6], [snap + 0.4, 0, "out"]],
     o: [[land - 0.45, 0], [land - 0.3, 1, "lin"]],
@@ -206,14 +208,14 @@ K(lq1, { z: [[27, 230], [27.6, 260, "back"], [29.6, 290]], s: [[27, 0.5], [27.6,
 K(lq2, {
   z: [[29.85, 420], [30.5, 260, "back"], [31.9, 260], [32.3, 110], [32.95, 110], [33.2, 540, "out"], [33.4, 560], [33.75, 430]], s: [[29.85, 0.9], [30.4, 1.08, "out"]], o: [[29.85, 0], [30.05, 1, "lin"]],
   x: [[29.85, D * -1100], [30.4, 0, "out"]], ry: [[29.85, D * -45], [30.5, -13, "out"], [31.9, -17], [32.6, 8], [33, 12], [33.6, 180, "io"]], rx: [[29.85, 0], [30.5, -10, "out"], [33, -10], [33.6, 0]],
-  y: [[33.1, 0], [33.6, -140, "out"], [33.78, -150], [34.2, -3000, "in"]],
+  y: [[31.9, 0], [32.3, SQ ? -190 : 0, "out"], [33.1, SQ ? -190 : 0], [33.6, -140, "out"], [33.78, -150], [34.2, -3000, "in"]],
 });
 [lq1, lq2].forEach((el, i) => F(el, { y: (t) => Math.sin(t * 2.1 + i) * 9 }));
 // the back of the second quote card is the new task: the insight literally turns into it
 lq2.style.transformStyle = "preserve-3d";
 lq2.insertAdjacentHTML("beforeend", `<div class="abs" id="back" style="inset:0;transform:rotateY(180deg) translateZ(26px);backface-visibility:hidden;display:grid;place-content:center;gap:16px;border-radius:58px;background:#0a1a44;color:#fff;font-weight:800;font-size:60px"><div style="font-size:120px;line-height:1">🎯</div>${L.newTaskBack}</div>`);
-K(lnx, { z: [[29.1, 0], [29.4, 170, "back"], [29.8, 0]], s: [[29.1, 1], [29.4, 1.2, "out"], ...press(1.2, 29.5), [29.8, 1]] });
-K(lmk, { z: [[32, 0], [32.4, 340, "back"]], s: [[32, 1], [32.4, 1.45, "back"], ...press(1.45, 32.5), [32.95, 1.9, "in"]], y: [[32, 0], [32.4, 50, "out"]], ry: [[32, 0], [32.45, 10, "out"]], rx: [[32, 0], [32.45, -12, "out"]], o: [[32.7, 1], [32.95, 0, "lin"]] });
+K(lnx, { y: [[29.1, 0], [29.4, SQ ? -420 : 0, "out"], [29.65, SQ ? -420 : 0], [29.85, 0]], z: [[29.1, 0], [29.2, SQ ? 420 : 60], [29.4, SQ ? 440 : 170, "back"], [29.8, 0]], s: [[29.1, 1], [29.4, 1.2, "out"], ...press(1.2, 29.5), [29.8, 1]] });
+K(lmk, { z: [[32, 0], [32.4, 340, "back"]], s: [[32, 1], [32.4, 1.45, "back"], ...press(1.45, 32.5), [32.95, 1.9, "in"]], y: [[32, 0], [32.4, SQ ? -170 : 50, "out"]], ry: [[32, 0], [32.45, 10, "out"]], rx: [[32, 0], [32.45, -12, "out"]], o: [[32.7, 1], [32.95, 0, "lin"]] });
 tap(26.5, 40, 60, 0, lstart);
 tap(29.5, 50, 60, 0, lnx);
 tap(32.5, 45, 60, 0, lmk);
@@ -258,7 +260,7 @@ scene("s8", 43.9, 48.1, `<div class="stage"><div class="p3 abs" style="inset:0">
   ${mark("m2", 340, 370, 400, 9)}</div></div><div class="stage"><div class="p3 abs" style="inset:0">
   <div class="word" id="w2" style="top:785px;font-size:150px">Mirror</div>
   <div class="big" id="end" style="top:1015px;font-size:104px">${L.end[0]}<br><span class="hl">${L.end[1]}</span></div>
-  <div class="url" id="url">${L.url}</div><div class="url" id="goog" style="top:${L.url ? 1685 : 1600}px;font-size:${L.url ? 40 : 46}px;color:#b9def9;direction:${L.dir}">${L.google}</div></div></div><div class="stage"><div class="cta" id="cta">${L.cta}</div></div>`);
+  <div class="url" id="goog" style="top:1600px;font-size:46px;color:#b9def9;direction:${L.dir}">${L.google}</div></div></div><div class="stage"><div class="cta" id="cta">${L.cta}</div></div>`);
 K("#m2", { s: [[43.95, 0], [44.4, 1, "back"]], ry: [[43.95, -260], [45, -14, "out"], [48, 16, "io"]], rx: [[43.95, 40], [45, 8, "out"]], z: [[43.95, 0], [44.5, 170, "out"]] });
 F("#m2", { y: (t) => Math.sin(t * 2) * 9 });
 K("#s8 .ring", { s: [[44.05, 1], [45.4, 5, "out"]], o: [[44, 0], [44.05, 0.8], [45.3, 0, "lin"]] }, { stagger: 0.18 });
@@ -267,12 +269,17 @@ K("#end", { o: [[44.45, 0], [44.7, 1, "lin"]], y: [[44.45, 60], [45, 0, "back"]]
 K("#cta", { o: [[45, 0], [45.15, 1, "lin"]], s: [[45, 0.5], [45.5, 1, "back"]], z: [[45, 0], [45.6, 130, "back"]], rx: [[45, -60], [45.6, 0, "out"]] });
 F("#cta", { ry: (t) => Math.sin((t - 45) * 1.7) * 9, y: (t) => Math.sin(t * 2.2) * 8 });
 K("#goog", { o: [[45.8, 0], [46.2, 1, "lin"]] });
-K("#url", { o: [[45.4, 0], [45.8, 1, "lin"]], y: [[45.4, 40], [45.9, 0, "out"]] });
 $$("#s8 .orb").forEach((el, i) => {
   K(el, { o: [[44.05, 0], [44.3, 1, "lin"]], s: [[44.05, 0], [44.7, 1, "back"]] });
   const a = (t) => (i / ORBIT.length) * Math.PI * 2 + (t - 44) * 0.75, r = (t) => 400 * EASE.out(Math.min(1, Math.max(0, (t - 44) / 0.9)));
   F(el, { x: (t) => Math.cos(a(t)) * r(t), z: (t) => Math.sin(a(t)) * r(t) * 0.8, y: (t) => Math.sin(a(t)) * 125 + Math.sin(t * 2 + i) * 10 });
 });
+
+/* ---------- square: place each 1080x1920 scene inside 1080x1080 ---------- */
+if (SQ) {
+  const framing = { s1: [0.95, -300], s2: [0.84, -278], s3: [0.76, -140], s4: [0.85, -262], s5: [0.76, -140], s6: [0.76, -140], s7: [0.82, -210], s8: [0.74, -200] };
+  for (const [id, [scale, y]] of Object.entries(framing)) K(`#${id} .stage`, { s: [[0, scale]], y: [[0, y]] });
+}
 
 /* ---------- backdrop, dust, confetti ---------- */
 F("#bg .g1", { x: (t) => Math.sin(t * 0.35) * 220, y: (t) => Math.cos(t * 0.3) * 160 });
@@ -293,7 +300,9 @@ onFrame((t) => {
     dust.fill();
   }
 });
-const BURSTS = [[18.3, 540, 1150, 130, 1], [36.55, 540 + D * 320, 860, 60, 0.65], [44.05, 540, 590, 150, 1.1]];
+const BURSTS = SQ
+  ? [[18.3, 540, 730, 130, 0.8], [36.55, 540 + D * 245, 510, 60, 0.55], [44.05, 540, 200, 150, 0.9]]
+  : [[18.3, 540, 1150, 130, 1], [36.55, 540 + D * 320, 860, 60, 0.65], [44.05, 540, 590, 150, 1.1]];
 const PALETTE = ["#7CC8FF", "#FF6B7D", "#4FD6A2", "#8B7FF0", "#ffffff", "#ffd166"];
 onFrame((t) => {
   conf.clearRect(0, 0, 1080, 1920);

@@ -146,5 +146,21 @@ section, .stage { position: absolute; inset: 0; }
 .ring { position: absolute; border: 5px solid var(--accent); border-radius: 21.9%; }
 .word { position: absolute; left: 0; right: 0; text-align: center; color: var(--accent); font-weight: 800; font-size: 190px; letter-spacing: -4px; direction: ltr; }
 .cta { position: absolute; left: 130px; top: 1345px; width: 820px; height: 170px; display: grid; place-items: center; border-radius: 60px; background: var(--accent); color: var(--primary); font-size: 64px; font-weight: 800; box-shadow: 0 0 120px #7cc8ff66, inset 0 -9px 0 #4aa4e6; }
-.url { position: absolute; left: 0; right: 0; top: 1595px; text-align: center; color: #fff; font-size: 52px; font-weight: 600; direction: ltr; }
+.url { position: absolute; left: 0; right: 0; text-align: center; color: #fff; font-weight: 600; }
+
+/* 1080x1080 */
+.sq #film { height: 1080px; }
+.sq .stage { inset: 0 auto auto 0; width: 1080px; height: 1920px; transform-origin: 50% 0; }
+.sq #dust { top: -360px; }
+.sq #bg { height: 1080px; }
+.sq #vignette { height: 1080px; }
+.sq .cap { top: 40px; }
+.sq .cap .line { font-size: 62px; letter-spacing: -1px; }
+.sq .cap.short .line { display: inline; font-size: 66px; }
+.sq #c2 .line { display: inline; font-size: 57px; }
+.sq .cap .sub { margin-top: 10px; font-size: 36px; }
+.sq .cap .num { position: absolute; inset-inline-start: -10px; top: 4px; width: 66px; height: 66px; margin: 0; border-radius: 22px; font-size: 42px; }
+.sq .group { font-size: 32px; height: 62px; padding: 0 24px; }
+.sq .sprint { top: 190px; font-size: 28px; }
+.sq .sprint .bar { margin-top: 8px; height: 10px; }
 .finger { position: absolute; width: 120px; height: 120px; margin: -60px; border-radius: 50%; background: radial-gradient(circle, #7cc8ffcc 0 34%, #7cc8ff55 36% 100%); border: 5px solid #fff; box-shadow: 0 16px 36px #0008; }

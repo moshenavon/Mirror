@@ -1,7 +1,11 @@
 # סרטון הפרומו של Mirror
 
-`mirror-promo.mp4`: סרטון לאורך (1080x1920, ‏60fps, ‏48 שניות) עם פסקול מקורי.
-`mirror-promo-en.mp4`: אותו סרטון באנגלית, בפריסה משמאל לימין ובלי כתובת האתר.
+ארבע גרסאות של אותו סרטון (60fps, ‏48 שניות, פסקול מקורי):
+
+| | עברית | אנגלית |
+|---|---|---|
+| לאורך, 1080x1920 | `mirror-promo.mp4` | `mirror-promo-en.mp4` |
+| ריבוע, 1080x1080 | `mirror-promo-square.mp4` | `mirror-promo-square-en.mp4` |
 
 | קובץ | תפקיד |
 |---|---|
@@ -17,7 +21,7 @@
 npm install                                   # lottie-web
 python3 promo/make_soundtrack.py /tmp/soundtrack.wav
 node promo/render.mjs --audio /tmp/soundtrack.wav --out promo/mirror-promo.mp4
-node promo/render.mjs --lang en --audio /tmp/soundtrack.wav --out promo/mirror-promo-en.mp4
+# אפשר להוסיף ‎--lang en, ‎--format square, או את שניהם
 node promo/render.mjs --stills 13,28.5,37 --out /tmp/stills   # בדיקת פריימים בודדים
 ```
 
