@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="he">
+<meta charset="utf-8">
+<title>Mirror – promo</title>
+<link rel="stylesheet" href="styles.css">
+<div id="bg"><i class="g1"></i><i class="g2"></i><i class="g3"></i><i class="dark"></i></div>
+<canvas id="dust" width="1080" height="1920"></canvas>
+<div id="vignette"></div>
+<div id="film"></div>
+<canvas id="confetti" width="1080" height="1920"></canvas>
+<script src="../node_modules/lottie-web/build/player/lottie_light.js"></script>
+<script src="engine.js"></script>
+<script>
+  // film.js measures the layout, so the font has to be in place first
+  Promise.all(["500", "800"].map((w) => document.fonts.load(`${w} 40px Rubik`, "אA"))).then(() => {
+    document.body.append(Object.assign(document.createElement("script"), { src: "film.js" }));
+  });
+</script>
+</html>
