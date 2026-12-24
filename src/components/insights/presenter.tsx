@@ -561,7 +561,7 @@ function SlideView({
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.18 }}
-          className="relative w-full whitespace-pre-wrap rounded-[2rem] border border-border bg-surface px-[1em] py-[0.7em] text-2xl leading-snug shadow-sm sm:text-3xl"
+          className="relative mx-auto w-full whitespace-pre-wrap rounded-[2rem] border border-border bg-surface px-[1em] py-[0.7em] text-2xl leading-snug shadow-sm sm:text-3xl lg:w-[70%]"
         >
           <span aria-hidden className="absolute -top-6 right-6 text-6xl leading-none text-accent">
             ”

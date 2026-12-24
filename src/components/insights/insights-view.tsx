@@ -117,7 +117,7 @@ export function InsightsView({
               onClick={() => setPresenting({ startAt: null })}
               className={buttonClass("primary", "lg", "group")}
             >
-              <span className="transition group-hover:scale-125">▶</span> התחלת רטרו
+              <span aria-hidden className="transition group-hover:scale-125">◀</span> התחלת רטרו
             </button>
           </div>
         </div>

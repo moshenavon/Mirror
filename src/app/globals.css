@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* Tailwind 4 leaves buttons with the default arrow; show the hand on everything clickable. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
 /* Brand: sky blue #7CC8FF + midnight navy #0A1A44 (from the logo) */
 :root {
   --background: #f2faff;

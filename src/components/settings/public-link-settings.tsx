@@ -236,7 +236,7 @@ export function PublicLinkSettings({
               </div>
               <div className="flex flex-wrap gap-2">
                 <a href={url} target="_blank" rel="noreferrer" className={buttonClass("secondary", "sm")}>
-                  פתיחה בחלון חדש ↗
+                  פתיחה בחלון חדש ↖
                 </a>
                 <button type="button" onClick={regenerate} disabled={pending} className={buttonClass("ghost", "sm")}>
                   🔄 החלפת קישור
