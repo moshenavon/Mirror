@@ -3,11 +3,13 @@
 
 Dependencies: Python 3.10+, numpy, scipy   (pip install numpy scipy)
 Usage:        python make_soundtrack.py [out.wav] [--stems DIR]
-Output:       48.000 s, 48 kHz, stereo, 24-bit WAV, about -14 LUFS, under -1 dBTP
+Output:       40.000 s, 48 kHz, stereo, 24-bit WAV, about -14 LUFS, under -1 dBTP
 
 All times come from promo/CUES.md. 120 BPM, so a beat is 0.5 s and a bar 2 s.
 Key: F major, with a D minor opening. The hook is C F G A C, answered by its own
 mirror image, C A G F C.
+The music is written on a 48 s score, and ARRANGEMENT picks the bars that are used;
+sound effects are written directly in film time.
 The random generators are seeded per sound, so every render is identical and
 changing one sound does not alter the others.
 """
@@ -25,10 +27,11 @@ from scipy import signal
 from scipy.ndimage import minimum_filter1d, uniform_filter1d
 
 SR = 48000
-DUR = 48.0
+DUR = 40.0
 N = int(SR * DUR)
 BEAT = 0.5
 SEED = 20120
+ARRANGEMENT = [(0.0, 30.0, 0.0), (34.0, 40.0, -4.0), (44.0, 48.0, -8.0)]   # score from, to, shift
 TARGET_LUFS = -14.0
 CEILING_DB = -1.3
 
@@ -62,10 +65,27 @@ def fade(x, fin=0.002, fout=0.01):
     return x
 
 
-def auto(points, n=N):
-    """Piecewise-linear automation from (seconds, value) points."""
+def film_time(t):
+    """Where a moment of the score lands in the film, or None when its bar is left out."""
+    for a, b, d in ARRANGEMENT:
+        if a - 1e-6 <= t < b - 1e-6:
+            return t + d
+    return None
+
+
+def score_time(t):
+    t = np.asarray(t, dtype=float)
+    out = t.copy()
+    for a, _, d in ARRANGEMENT:
+        out = np.where(t >= a + d - 1e-9, t - d, out)
+    return out
+
+
+def auto(points, score=True):
+    """Piecewise-linear automation from (seconds, value) points, in score or film time."""
     p = np.array(points, dtype=float)
-    return np.interp(np.arange(n) / SR, p[:, 0], p[:, 1])
+    t = np.arange(N) / SR
+    return np.interp(score_time(t) if score else t, p[:, 0], p[:, 1])
 
 
 def filt(x, kind, fc, order=2):
@@ -78,6 +98,7 @@ def pan2(x, pan=0.0):
 
 
 BUS = {}
+ON_SCORE = [True]    # while True, put() and k() take score time
 
 
 def bus(name):
@@ -87,6 +108,10 @@ def bus(name):
 
 
 def put(name, t, x, gain=1.0, pan=0.0):
+    if ON_SCORE[0]:
+        t = film_time(t)
+        if t is None:
+            return
     x = np.asarray(x)
     if x.ndim == 1:
         x = pan2(x, pan)
@@ -439,7 +464,8 @@ def duck(t, depth=2.5, hold=0.05, rel=0.28):
 
 
 def k(t, vel=1.0, hard=1.0):
-    KICKS.append((t, vel))
+    if film_time(t) is not None:
+        KICKS.append((film_time(t), vel))
     put("kick", t, kick(hard), vel)
 
 
@@ -667,113 +693,93 @@ def impact(t, size, sub_hz, notes, tag):
 
 def write_sfx():
     F6 = 89
-    # S1 HOOK ------------------------------------------------------------
+    # HOOK -----------------------------------------------------------------
     t = tt(0.16)                                            # 0.4 notification
     buzz = np.tanh(1.5 * np.sin(2 * np.pi * 172 * t)) * (0.6 + 0.4 * np.sin(2 * np.pi * 43 * t))
     put("sfx", 0.40, fade(filt(buzz, "lowpass", 900), 0.004, 0.03), 0.17)
     put("sfx", 0.40, bell(81, 1.3), 0.25, -0.1)
     put("sfx", 0.50, bell(86, 1.5), 0.23, 0.1)
-    put("sfx", 2.0, boom(36.71 * 1.0, 1.8, 105, 2.6), 0.62)  # 2.0 low hit
-    put("sfx", 2.0, pluck(38, 1.6, 0.8, 1.8, 0.6), 0.34)
-    for i, m in enumerate((88, 86, 82, 79, 76, 74)):        # 4.0 memories fading
+    put("sfx", 2.5, boom(36.71, 1.8, 105, 2.6), 0.62)        # 2.5 low hit
+    put("sfx", 2.5, pluck(38, 1.6, 0.8, 1.8, 0.6), 0.34)
+    for i, m in enumerate((88, 86, 82, 79, 76, 74)):        # 4.5 memories fading
         x = bell(m, 1.5)
-        put("air", 4.0 + i * 0.16, x, 0.115 * 0.86 ** i, (-0.7, .6, -.35, .45, -.6, .3)[i])
+        put("air", 4.5 + i * 0.12, x, 0.115 * 0.86 ** i, (-0.7, .6, -.35, .45, -.6, .3)[i])
         rv = x[:, : int(0.55 * SR)][:, ::-1]
-        put("air", 4.0 + i * 0.16, fade(rv, 0.10, 0.03), 0.075 * 0.86 ** i, 0)
-    put("sfx", 4.0, whoosh("mem", 1.0, 500, 2300, 0.2, False), 0.26)
+        put("air", 4.5 + i * 0.12, fade(rv, 0.10, 0.03), 0.075 * 0.86 ** i, 0)
+    put("sfx", 4.5, whoosh("mem", 1.0, 500, 2300, 0.2, False), 0.26)
     put("sfx", 5.0, riser(0.9, 260, 4200, "suck", 61, 0.36), 0.80)   # 5.0-5.9
-    # S2 LOGO --------------------------------------------------------------
+    # LOGO -----------------------------------------------------------------
     impact(6.0, 1.0, 43.65, (65, 69, 72, 77, 79), "drop")
     duck(6.0, 1.5, 0.05, 0.4)
     for i, (m, p) in enumerate(zip((89, 91, 93, 96, 101), (-.5, -.2, .1, .35, .6))):   # 6.9
         put("sfx", 6.9 + i * 0.055, bell(m, 1.9), 0.30 - 0.025 * i, p)
     put("sfx", 6.9, whoosh("ripple", 1.1, 1300, 5200, 0.3), 0.22)
-    sparkle(7.25, (96, 98, 101, 103), 9, 1.0, 0.055, "logo")
+    sparkle(7.25, (96, 98, 101, 103), 6, 1.0, 0.05, "logo")
     duck(6.9, 3.2, 0.25, 0.5)
-    # S3 STEP 1 ------------------------------------------------------------
-    put("sfx", 9.1, riser(0.83, 400, 3000, "to10", None), 0.34)
-    put("sfx", 10.0, whoosh("s3", 0.75, 300, 2600, 0.24), 0.80)
-    put("hitwet", 10.0, crash(1.6, "c10"), 0.10)
-    for i, m in enumerate((72, 77, 81, 84)):                # 10.75 four buttons
-        put("sfx", 10.75 + 0.25 * i, pop(m), 0.46, -0.3 + 0.2 * i)
-        put("sfx", 10.75 + 0.25 * i, pluck(m, 0.6, 1.2, 5), 0.20, -0.3 + 0.2 * i)
-        duck(10.75 + 0.25 * i, 1.8, 0.03, 0.2)
-    put("sfx", 12.0, levitate((65, 69, 74, 77), 0.92, "l12"), 0.86)
-    duck(12.0, 2.0, 0.75, 0.3)
-    put("tap", 13.0, tap(F6), 0.66); duck(13.0, 3.0, 0.04, 0.25)
-    put("sfx", 13.25, whoosh("dlg", 0.5, 500, 2300, 0.3), 0.48)
-    r = rng("typing")                                       # 13.75-16.0 typing
-    gaps = np.clip(r.normal(1.0, 0.24, 44), 0.55, 1.6)
-    times = 13.75 + 2.25 * np.concatenate([[0], np.cumsum(gaps) / gaps.sum()])
-    for i, when in enumerate(times):
-        space = i in (4, 9, 13, 20, 26, 31, 38)
-        put("tap", when, keytick(i, space), (0.27 if space else 0.22) * r.uniform(0.75, 1.1), r.uniform(-.3, .3))
-    duck(13.75, 1.6, 2.2, 0.4)
-    put("sfx", 16.5, levitate((67, 72, 76), 0.42, "l16", 0.25), 0.60)
-    duck(16.5, 1.2, 0.4, 0.2)
-    put("tap", 17.0, switch(), 0.62); duck(17.0, 3.0, 0.08, 0.25)
-    put("tap", 18.0, tap(F6), 0.66); duck(18.0, 3.0, 0.04, 0.2)
-    put("sfx", 18.25, whoosh("send", 0.6, 600, 4200, 0.22, True, 0.9), 0.82)
-    put("sfx", 18.25, pop(77, 0.3, 2.2), 0.44)
-    put("sfx", 18.25, pop(65, 0.25, 1.0), 0.30)
-    sparkle(18.29, (89, 91, 93, 96, 98, 101), 20, 1.2, 0.13, "confetti")
-    for i, m in enumerate((81, 84, 89)):                    # toast
-        put("sfx", 18.5 + 0.0625 * i, bell(m, 1.0), 0.15)
-    duck(18.25, 2.6, 0.2, 0.5)
-    # S4 COLLECT -----------------------------------------------------------
-    put("sfx", 20.0, whoosh("s4", 0.42, 300, 1700, 0.18), 0.40)
-    for i, m in enumerate((74, 77, 79, 81, 84, 86, 89, 91)):
-        put("sfx", 20.25 + 0.25 * i, pop(m), 0.38 + 0.012 * i, (-0.5, 0.45, -0.25, 0.6)[i % 4])
-        put("sfx", 20.25 + 0.25 * i, tap(m, ("card", i)), 0.13, (-0.5, 0.45, -0.25, 0.6)[i % 4])
-        duck(20.25 + 0.25 * i, 1.4, 0.03, 0.18)
-    put("sfx", 22.0, riser(0.43, 500, 3800, "snap", None), 0.26)
-    put("tap", 22.5, switch(), 0.50)                        # 22.5 snap
-    put("tap", 22.5, clap(3), 0.42)
-    impact(22.5, 0.42, 65.41, (72, 77, 81, 84), "snap")
-    put("sfx", 22.5, bell(93, 1.8), 0.17)
-    put("sfx", 22.5, bell(96, 1.8), 0.13)
-    duck(22.5, 2.2, 0.1, 0.35)
-    put("sfx", 23.2, riser(0.73, 350, 3800, "to24", 60, 0.16), 0.46)
-    # S5 STEP 2 ------------------------------------------------------------
-    put("sfx", 24.0, whoosh("s5", 0.75, 300, 2800, 0.24, True, -0.7), 0.80)
-    impact(24.0, 0.40, 43.65, (69, 72, 77), "c24")
-    put("sfx", 26.0, levitate((67, 72, 76), 0.45, "l26"), 0.78); duck(26.0, 1.8, 0.4, 0.2)
-    put("tap", 26.5, tap(91), 0.70); duck(26.5, 3.0, 0.04, 0.25)
-    for when, notes, tag, mv in ((27.0, (76, 79, 84), "q1", 0.8), (30.0, (77, 81, 86), "q2", -0.8)):
-        put("sfx", when, whoosh(tag, 0.65, 380, 2900, 0.25, True, mv), 0.82)
-        for i, m in enumerate(notes):
-            put("sfx", when, pluck(m, 1.6, 1.5, 2.2, 0.8, 9.0), 0.21)
-        put("sfx", when, bell(notes[2] + 12, 1.6), 0.13)
-        put("hitwet", when, crash(1.2, tag), 0.09)
-        duck(when, 2.4, 0.12, 0.4)
-    put("tap", 29.5, tap(F6), 0.70); duck(29.5, 3.0, 0.04, 0.25)
-    put("sfx", 32.0, levitate((65, 70, 74), 0.45, "l32"), 0.78); duck(32.0, 1.8, 0.4, 0.2)
-    put("tap", 32.5, tap(86), 0.70); duck(32.5, 3.0, 0.04, 0.25)
-    put("sfx", 33.0, riser(0.93, 350, 4800, "to34", 60, 0.22), 0.60)
-    # S6 STEP 3 ------------------------------------------------------------
-    put("sfx", 34.0, whoosh("s6", 0.7, 320, 3000, 0.22), 0.85)
-    impact(34.0, 0.62, 43.65, (69, 72, 77, 81), "c34")
-    put("sfx", 34.5, boom(87.31, 0.55, 230, 8.0), 0.80)     # 34.5 card lands
-    put("sfx", 34.5, pop(72, 0.3, 2.0), 0.62)
-    put("tap", 34.5, tap(84, "land"), 0.42)
-    duck(34.5, 4.0, 0.10, 0.3)
-    put("tap", 36.5, tap(93, "tick"), 0.48)                 # 36.5 success
+    # TITLES: the same soft hit each time, one step higher ------------------
+    for when, notes, tag, size in ((10.0, (65, 69, 72), "t1", 0.34), (24.0, (69, 72, 77), "t2", 0.42),
+                                   (30.0, (72, 77, 81), "t3", 0.52)):
+        put("sfx", when - 0.6, riser(0.55, 400, 3000, tag, None), 0.26)
+        impact(when, size, 43.65, notes, tag)
+        duck(when, 1.8, 0.08, 0.4)
+        put("sfx", when + 1.4, whoosh(tag, 0.7, 300, 2500, 0.3), 0.62)      # the phone arrives
+    # WRITE ----------------------------------------------------------------
+    put("sfx", 12.5, levitate((65, 69, 74, 77), 0.6, "l12"), 0.80)
+    duck(12.5, 2.0, 0.6, 0.3)
+    put("tap", 13.35, tap(F6), 0.66)
+    duck(13.35, 3.0, 0.04, 0.25)
+    put("sfx", 13.55, whoosh("dlg", 0.5, 500, 2300, 0.3), 0.46)
+    r = rng("typing")                                       # 14.1-15.5 typing
+    gaps = np.clip(r.normal(1.0, 0.24, 25), 0.55, 1.6)
+    for i, when in enumerate(14.1 + 1.36 * np.concatenate([[0], np.cumsum(gaps) / gaps.sum()])):
+        space = i in (5, 10, 15, 20)
+        put("tap", when, keytick(i, space), (0.27 if space else 0.21) * r.uniform(0.75, 1.1), r.uniform(-.3, .3))
+    duck(14.1, 1.6, 1.4, 0.4)
+    put("tap", 17.0, tap(F6), 0.66)
+    duck(17.0, 3.0, 0.04, 0.2)
+    put("sfx", 17.2, whoosh("send", 0.6, 600, 4200, 0.22, True, 0.9), 0.78)
+    put("sfx", 17.2, pop(77, 0.3, 2.0), 0.36)
+    # COLLECT --------------------------------------------------------------
+    for i, m in enumerate((74, 77, 79, 81, 84, 86, 89, 91)):    # 18.5, every 0.3
+        side = (0, -0.5, 0.45, -0.4, 0.5, -0.1, -0.5, 0.5)[i]
+        put("sfx", 18.5 + 0.3 * i, pop(m), 0.34 + 0.01 * i, side)
+        put("sfx", 18.5 + 0.3 * i, tap(m, ("card", i)), 0.11, side)
+        duck(18.5 + 0.3 * i, 1.4, 0.03, 0.18)
+    put("tap", 21.25, switch(), 0.46)                       # 21.25 sorted
+    put("sfx", 21.25, pluck(77, 1.4, 1.4, 2.4), 0.22)
+    put("sfx", 21.25, bell(93, 1.8), 0.15)
+    put("sfx", 21.25, bell(96, 1.8), 0.12)
+    duck(21.25, 2.2, 0.1, 0.35)
+    put("sfx", 22.2, levitate((65, 69, 72, 77), 0.45, "l22"), 0.72)     # our insight steps forward
+    duck(22.2, 1.6, 0.4, 0.3)
+    # TALK -----------------------------------------------------------------
+    for i, m in enumerate((76, 79, 84)):                    # 26.0 quote
+        put("sfx", 26.0, pluck(m, 1.6, 1.4, 2.2, 0.8, 9.0), 0.18)
+    put("sfx", 26.0, bell(96, 1.6), 0.12)
+    put("sfx", 27.2, levitate((67, 72, 76), 0.35, "l27"), 0.72)
+    duck(27.2, 1.8, 0.4, 0.2)
+    put("tap", 27.75, tap(91), 0.70)
+    duck(27.75, 3.0, 0.04, 0.25)
+    put("sfx", 28.1, whoosh("flip", 0.6, 380, 3200, 0.45, True, -0.8), 0.85)   # it turns over
+    for i, m in enumerate((77, 81, 84, 89)):
+        put("sfx", 28.5 + 0.06 * i, bell(m, 1.8), 0.17)
+    duck(28.4, 2.4, 0.2, 0.4)
+    # IMPROVE --------------------------------------------------------------
+    put("sfx", 32.5, boom(87.31, 0.55, 230, 8.0), 0.72)     # 32.5 the task lands
+    put("sfx", 32.5, pop(72, 0.3, 2.0), 0.58)
+    put("tap", 32.5, tap(84, "land"), 0.40)
+    duck(32.5, 3.6, 0.10, 0.3)
+    put("tap", 33.5, tap(93, "tick"), 0.48)                 # 33.5 done
     for i, (m, g) in enumerate(((89, .31), (93, .28), (96, .31))):
-        put("sfx", 36.5 + 0.11 * i, bell(m, 2.0), g, -0.2 + 0.2 * i)
-        put("sfx", 36.5 + 0.11 * i, pluck(m, 0.8, 1.5, 4), 0.14)
-    sparkle(36.85, (96, 98, 101, 105), 10, 0.8, 0.07, "done")
-    duck(36.5, 3.6, 0.35, 0.5)
-    put("sfx", 38.5, whoosh("leave", 0.8, 350, 2200, 0.35), 0.45)
-    put("sfx", 38.5, riser(1.42, 280, 4800, "to40", 60, 0.28), 0.72)
-    # S7 RECAP: bass climbs Bb, C, D, then E leads into F ------------------
-    impact(40.0, 0.62, 58.27, (65, 70, 74, 77), "h1")
-    impact(41.0, 0.70, 65.41, (67, 72, 76, 79), "h2")
-    impact(42.0, 0.78, 73.42, (69, 74, 77, 81), "h3")
-    put("sfx", 43.0, riser(0.93, 300, 5200, "to44", 60, 0.42), 1.0)
-    # S8 END ---------------------------------------------------------------
-    impact(44.0, 1.06, 43.65, (65, 69, 72, 77, 79, 84), "final")
-    put("bass", 44.0, bass(29, 3.6, 0.6, boom_phase(43.65)) * np.exp(-tt(3.6) * 0.75), 0.6)
-    sparkle(44.3, (93, 96, 98, 101), 10, 1.6, 0.05, "end")
+        put("sfx", 33.5 + 0.11 * i, bell(m, 2.0), g, -0.2 + 0.2 * i)
+        put("sfx", 33.5 + 0.11 * i, pluck(m, 0.8, 1.5, 4), 0.14)
+    sparkle(33.85, (96, 98, 101, 105), 10, 0.8, 0.07, "done")
+    duck(33.5, 3.6, 0.35, 0.5)
+    put("sfx", 35.0, riser(0.92, 300, 5000, "to36", 60, 0.36), 0.85)
+    # END ------------------------------------------------------------------
+    impact(36.0, 1.06, 43.65, (65, 69, 72, 77, 79, 84), "final")
+    put("bass", 36.0, bass(29, 3.6, 0.6, boom_phase(43.65)) * np.exp(-tt(3.6) * 0.75), 0.6)
+    sparkle(36.3, (93, 96, 98, 101), 8, 1.6, 0.05, "end")
 
 
 # --------------------------------------------------------- effects, mixing
@@ -884,8 +890,10 @@ def main():
         del args[i: i + 2]
     out = args[0] if args else "soundtrack.wav"
 
-    for part in (write_pads, write_intro, write_drums, write_bass, write_melodic, write_sfx):
+    for part in (write_pads, write_intro, write_drums, write_bass, write_melodic):
         part()
+    ON_SCORE[0] = False
+    write_sfx()
 
     # Pad filter: closed and restless at first, open at the drop, widest at 34 s.
     cut = np.array([(0, 330), (3.9, 480), (4.6, 420), (5.9, 1300), (5.95, 3800), (6.0, 5200), (7.2, 2600),
@@ -894,6 +902,7 @@ def main():
                     (40, 1500), (42.9, 1800), (43.9, 4200), (44, 5600), (45.5, 2400), (48, 900)])
 
     def lp(f, t):
+        t = score_time(t)
         fc = np.exp(np.interp(t, cut[:, 0], np.log(cut[:, 1])))
         fc = fc * (1 + 0.16 * np.sin(2 * np.pi * 0.27 * t))
         q = f / fc
@@ -917,7 +926,7 @@ def main():
     }
     music = ("pad", "padhi", "bass", "keys", "pluck", "lead", "hat", "clap", "perc")
     for name, g in level.items():
-        BUS[name] = bus(name) * (g * (sc if name in music else 1.0))
+        BUS[name] = bus(name) * (uniform_filter1d(g, 240) * (sc if name in music else 1.0))
 
     dly = pingpong(0.55 * BUS["pluck"] + 0.42 * BUS["lead"] + 0.12 * BUS["sfx"] + 0.25 * BUS["air"])
     hall = convolve(filt(0.26 * BUS["pad"] + 0.3 * BUS["padhi"] + 0.20 * BUS["pluck"] + 0.32 * BUS["lead"]
@@ -932,8 +941,8 @@ def main():
     mix = sum(BUS[n] for n in list(level) + ["fx"]).astype(np.float64)
 
     # Near-silence just before each big hit, reverb tails included.
-    gate = auto([(0, 1), (5.885, 1), (5.915, .012), (5.998, .012), (5.9998, 1), (43.925, 1), (43.95, .06),
-                 (43.998, .06), (43.9998, 1), (48, 1)])
+    gate = auto([(0, 1), (5.885, 1), (5.915, .012), (5.998, .012), (5.9998, 1), (35.925, 1), (35.95, .06),
+                 (35.998, .06), (35.9998, 1), (40, 1)], score=False)
     mix *= gate
     mix = filt(mix, "highpass", 27)
     side = filt(0.5 * (mix[0] - mix[1]), "highpass", 140)       # mono low end

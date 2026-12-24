@@ -14,7 +14,7 @@ const { chromium } = require("playwright");
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? fallback : process.argv[i + 1]; };
 const format = arg("format", "vertical"); // or square
-const DURATION = 48, fps = Number(arg("fps", 60)), workers = Number(arg("workers", 4));
+const DURATION = 40, fps = Number(arg("fps", 60)), workers = Number(arg("workers", 4));
 
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".ttf": "font/ttf" };
 const server = http.createServer(async (req, res) => {

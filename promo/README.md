@@ -1,6 +1,8 @@
 # סרטון הפרומו של Mirror
 
-ארבע גרסאות של אותו סרטון (60fps, ‏48 שניות, פסקול מקורי):
+**הגרסה הנוכחית:** `mirror-promo-v2.mp4`, עברית, לאורך (1080x1920), ‏40 שניות. דבר אחד על המסך בכל רגע, וכמעט בלי מלל.
+
+הגרסה הראשונה (48 שניות), שנבנתה מהקוד בקומיט `9320606`:
 
 | | עברית | אנגלית |
 |---|---|---|
@@ -20,8 +22,8 @@
 ```bash
 npm install                                   # lottie-web
 python3 promo/make_soundtrack.py /tmp/soundtrack.wav
-node promo/render.mjs --audio /tmp/soundtrack.wav --out promo/mirror-promo.mp4
-# אפשר להוסיף ‎--lang en, ‎--format square, או את שניהם
+node promo/render.mjs --audio /tmp/soundtrack.wav --out promo/mirror-promo-v2.mp4
+# ‎--lang en ו-‎--format square קיימים, אבל עוד לא כוונו לגרסה הזאת
 node promo/render.mjs --stills 13,28.5,37 --out /tmp/stills   # בדיקת פריימים בודדים
 ```
 
