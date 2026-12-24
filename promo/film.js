@@ -164,13 +164,13 @@ const lq = lift("#qt", 25.8, 30), lmk = lift("#mk", 27.2, 28.2);
 K(lq, {
   z: [[25.85, 420], [26.45, 270, "back"], [27.2, 270], [27.5, 110], [27.95, 110], [28.18, 560, "out"], [28.5, 580], [28.85, 330]], x: [[27.6, 0], [28.3, 90], [28.85, 60]], s: [[25.85, 0.5], [26.45, 1.12, "back"]], o: [[25.85, 0], [26, 1, "lin"]],
   ry: [[25.85, -30], [26.5, -12, "out"], [27.2, -14], [27.6, 8], [28.05, 10], [28.7, 180, "io"]], rx: [[25.85, -10], [26.5, -8, "out"], [28.05, -8], [28.7, 0]],
-  y: [[25.85, 120], [27.2, 120], [27.5, SQ ? -190 : 20, "out"], [28.05, SQ ? -190 : 20], [28.7, 60, "out"], [29.45, 60], [29.92, -2600, "in"]],
+  y: [[25.85, 120], [27.2, 120], [27.5, 20, "out"], [28.05, 20], [28.7, 60, "out"], [29.45, 60], [29.92, -2600, "in"]],
 });
 F(lq, { y: (t) => Math.sin(t * 2.1) * 9 });
 // the back of the quote card is the new task: the insight literally turns into it
 lq.insertAdjacentHTML("beforeend", `<div class="abs" id="back" style="inset:0;transform:rotateY(180deg) translateZ(26px);backface-visibility:hidden;display:grid;place-content:center;gap:16px;border-radius:58px;background:#0a1a44;color:#fff;font-weight:800;font-size:72px"><div style="font-size:120px;line-height:1">🎯</div>${L.taskBack}</div>`);
-K(lmk, { z: [[27.2, 0], [27.55, 340, "back"]], s: [[27.2, 0.7], [27.55, 1.4, "back"], ...press(1.4, 27.75), [28.15, 1.8, "in"]], y: [[27.2, 0], [27.55, SQ ? -170 : 90, "out"]], ry: [[27.2, 0], [27.6, 9, "out"]], rx: [[27.2, 0], [27.6, -10, "out"]], o: [[27.2, 0], [27.35, 1, "lin"], [27.92, 1], [28.15, 0, "lin"]] });
-tap(27.75, D === 1 ? 12 : 88, 62, 0, lmk);
+K(lmk, { z: [[27.2, 0], [27.55, 340, "back"]], s: [[27.2, 0.7], [27.55, 1.4, "back"], ...press(1.4, 27.75), [28.15, 1.8, "in"]], y: [[27.2, 0], [27.55, 90, "out"]], ry: [[27.2, 0], [27.6, 9, "out"]], rx: [[27.2, 0], [27.6, -10, "out"]], o: [[27.2, 0], [27.35, 1, "lin"], [27.92, 1], [28.15, 0, "lin"]] });
+tap(27.75, D === 1 ? 12 : 96, 62, 0, lmk);
 
 /* ---------- 6 · improve: the task gets done ---------- */
 title("t3", L.titles[2], 30);
@@ -211,7 +211,9 @@ $$("#s7 .orb").forEach((el, i) => {
 
 /* ---------- square: place each 1080x1920 scene inside 1080x1080 ---------- */
 if (SQ) {
-  const framing = { s1: [0.95, -300], s2: [0.84, -278], t1: [1, -420], s3: [0.76, 60], s4: [0.8, -230], t2: [1, -420], s5: [0.76, 60], t3: [1, -420], s6: [0.76, 60], s7: [0.74, -200] };
+  const framing = { s1: [0.95, -300], s2: [0.9, -285], s4: [0.8, -228], s7: [0.74, -200] };
+  for (const id of ["t1", "t2", "t3"]) framing[id] = [1, -390];
+  for (const id of ["s3", "s5", "s6"]) framing[id] = [0.7, -135];
   for (const [id, [scale, y]] of Object.entries(framing)) K(`#${id} .stage`, { s: [[0, scale]], y: [[0, y]] });
 }
 
@@ -235,7 +237,7 @@ onFrame((t) => {
   }
 });
 const BURSTS = SQ
-  ? [[33.55, 540 + D * 245, 510, 50, 0.55], [36.05, 540, 200, 100, 0.9]]
+  ? [[33.55, 540 + D * 231, 425, 50, 0.5], [36.05, 540, 200, 100, 0.9]]
   : [[33.55, 540 + D * 330, 800, 50, 0.65], [36.05, 540, 590, 100, 1.1]];
 const PALETTE = ["#7CC8FF", "#FF6B7D", "#4FD6A2", "#8B7FF0", "#ffffff", "#ffd166"];
 onFrame((t) => {

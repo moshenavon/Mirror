@@ -109,6 +109,11 @@ section, .stage { position: absolute; inset: 0; }
 /* hook, recap, end */
 [dir="ltr"] .task h4 span { background-position: left 55%; }
 .big { position: absolute; left: 50px; right: 50px; text-align: center; color: #fff; font-weight: 800; letter-spacing: -2px; line-height: 1.08; }
+/* English runs wider than Hebrew */
+[dir="ltr"] #h2 { font-size: 118px !important; white-space: nowrap; }
+[dir="ltr"] #tag { font-size: 98px !important; white-space: nowrap; }
+[dir="ltr"] .title { font-size: 222px; }
+[dir="ltr"] .quote { font-size: 68px; }
 .notif { position: absolute; left: 110px; top: 470px; width: 860px; display: flex; align-items: center; gap: 30px; padding: 38px 42px; border-radius: 54px; background: #ffffffee; box-shadow: 0 60px 110px #000a; font-size: 36px; color: var(--muted); }
 .notif .ic { display: grid; place-items: center; width: 124px; height: 124px; border-radius: 34px; background: var(--primary-soft); font-size: 70px; }
 .notif b { display: block; color: var(--foreground); font-size: 50px; }

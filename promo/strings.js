@@ -16,7 +16,7 @@ const STRINGS = {
     hook: ["Retro in", "5 minutes.", "Who remembers", "what happened?"],
     tag: "Your retro *is *ready.",
     titles: ["Write.", "Talk.", "Improve."],
-    learned: "What I learned", insight: "Tests before merging prevent outages.", send: "Send ✨",
+    learned: "What I learned", insight: "Early tests mean fewer outages.", send: "Send ✨",
     create: "Create a task", task: "Tests on every PR", taskBack: "Tests<br>on every PR",
     end: ["Your next retro", "starts now."], cta: "Create your team", google: "Sign in with your Google account",
   },
