@@ -21,7 +21,7 @@
 | 15 | README: הרצה מקומית, משתני סביבה, דיפלוי | ✅ |
 | 16 | 🧑 הגדרות שדורשות את המשתמש (ראה למטה) | 🧑 |
 
-**Production:** https://mirror-six-gray.vercel.app (פרויקט Vercel: `mirror`, צוות MOSHE)
+**Production:** https://mirror-miro.vercel.app (פרויקט Vercel: `mirror`, צוות MOSHE)
 
 ## שלב 2
 
@@ -84,7 +84,7 @@
 | 39 | הצפנה ופענוח בשרת לדיווחים, קישור ציבורי, תובנות ומשימות | ✅ |
 | 40 | סקריפט המרה `npm run encrypt-content` (מצב / הצפנה / מחיקת הטקסט הגלוי) | ✅ |
 | 41 | החלת המיגרציה ב-Supabase – לפני העלאת הגרסה | ✅ |
-| 42 | הרצת ההמרה על הנתונים הקיימים – אחרי העלאת הגרסה | 🧑 |
+| 42 | המרת הנתונים הקיימים ומחיקת הטקסט הגלוי בפרודקשן (29.12.2026) | ✅ |
 
 ## פעולות שנדרשות מהמשתמש (בסוף)
 
@@ -99,8 +99,8 @@
    `supabase/migrations/20261229000000_encrypt_content.sql` (הצפנת התוכן; ראו README לסדר הפעולות).
    אחר כך להריץ את `supabase/tests/rls_test.sql` → צפוי `ALL RLS TESTS PASSED`.
 2. **Google Cloud Console** → APIs & Services → Credentials → Create OAuth client ID → Web application:
-   - Authorized JavaScript origins: `https://mirror-six-gray.vercel.app`, `http://localhost:3000`
-   - Authorized redirect URIs: `https://mirror-six-gray.vercel.app/auth/callback`, `http://localhost:3000/auth/callback`
+   - Authorized JavaScript origins: `https://mirror-miro.vercel.app`, `http://localhost:3000`
+   - Authorized redirect URIs: `https://mirror-miro.vercel.app/auth/callback`, `http://localhost:3000/auth/callback`
    - OAuth consent screen: שם "Mirror", לוגו, scopes `openid email profile`.
 3. **Supabase** → Project Settings → JWT Keys → להעתיק את ה-Legacy JWT secret.
 4. **Vercel** → mirror → Settings → Environment Variables (Production + Preview, סוג Sensitive):
