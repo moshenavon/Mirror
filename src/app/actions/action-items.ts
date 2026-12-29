@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/data";
+import { getTeamCipher, logCipherError } from "@/lib/team-cipher";
 import { dbErrorMessage } from "@/lib/errors";
 import { actionItemTitleSchema, assigneesSchema, firstError, uuidSchema } from "@/lib/validation";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
@@ -25,10 +26,12 @@ export async function createActionItem(
   if (!parsedAssignees.success) return fail(firstError(parsedAssignees.error));
 
   const supabase = await createClient();
+  const cipher = await getTeamCipher(teamId).catch(logCipherError);
+  if (!cipher) return fail("יצירת המשימה נכשלה");
   const { error } = await supabase.rpc("create_action_item", {
     p_team_id: teamId,
     p_entry_id: entryId,
-    p_title: parsed.data,
+    p_title_enc: cipher.encrypt(parsed.data),
     p_assignees: parsedAssignees.data,
   });
   if (error) return fail(dbErrorMessage(error, "יצירת המשימה נכשלה"));

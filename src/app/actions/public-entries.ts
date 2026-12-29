@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getOptionalUser } from "@/lib/data";
+import { getPublicLinkCipher, logCipherError } from "@/lib/team-cipher";
 import { cacheTags } from "@/lib/cache-tags";
 import { dbErrorMessage } from "@/lib/errors";
 import { entryContentSchema, firstError, publicTokenSchema, uuidSchema } from "@/lib/validation";
@@ -20,12 +21,16 @@ export async function submitPublicEntry(token: string, fieldId: string, content:
   const parsed = entryContentSchema.safeParse(content);
   if (!parsed.success) return fail(firstError(parsed.error));
 
+  const cipher = await getPublicLinkCipher(token).catch(logCipherError);
+  if (cipher === undefined) return fail("שליחת הדיווח נכשלה");
+  if (cipher === null) return fail(dbErrorMessage({ hint: "link_disabled" }));
+
   // Acts as the signed-in user when there is a session, otherwise as `anon`.
   const supabase = await createClient();
   const { error } = await supabase.rpc("submit_public_entry", {
     p_token: token,
     p_field_id: fieldId,
-    p_content: parsed.data,
+    p_content_enc: cipher.encrypt(parsed.data),
   });
   if (error) return fail(dbErrorMessage(error, "שליחת הדיווח נכשלה"));
   return ok();

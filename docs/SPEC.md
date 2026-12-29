@@ -64,14 +64,14 @@ profiles        (id PK→auth.users, email, full_name, avatar_url, created_at, u
 teams           (id, name, description, insights_visibility['admins'|'members'], created_by, created_at, updated_at)
 team_members    (id, team_id→teams, email [lowercase], role['admin'|'member'], added_by, created_at)  UNIQUE(team_id,email)
 team_fields     (id, team_id→teams, label, emoji, placeholder, position, is_active, created_at, updated_at)
-entries         (id, team_id→teams, field_id→team_fields [אותו צוות], author_id→profiles, content, created_at, updated_at)
-action_items    (id, team_id→teams, entry_id→entries [null אם נמחק], field_id, source_content [עותק התובנה], title,
+entries         (id, team_id→teams, field_id→team_fields [אותו צוות], author_id→profiles, content(_enc), created_at, updated_at)
+action_items    (id, team_id→teams, entry_id→entries [null אם נמחק], field_id, source_content(_enc) [עותק התובנה], title(_enc),
                  created_by, done_at, done_by, created_at, updated_at)
 ```
 
 - `team_members` מבוסס מייל ולא user_id – כך שאפשר לצרף אנשים שעדיין לא התחברו מעולם.
 - שדה שיש לו דיווחים לא נמחק אלא מושבת (`is_active=false`) כדי לשמור היסטוריה.
-- `entries.content`: 1–2000 תווים.
+- תוכן דיווח: 1–2000 תווים (נבדק בשרת, לפני ההצפנה).
 - `team_id`, `author_id`, `created_at` של דיווח אינם ניתנים לשינוי (נאכף בטריגר).
 
 ### 5.1 פונקציות מסד נתונים (RPC)
@@ -89,7 +89,17 @@ action_items    (id, team_id→teams, entry_id→entries [null אם נמחק], f
 
 טבלת `action_items` לא נגישה ישירות דרך ה-Data API – כל הגישה דרך הפונקציות.
 
-### 5.2 שדות ברירת מחדל לצוות חדש
+### 5.2 הצפנת התוכן
+- טקסט הדיווחים, כותרות המשימות ועותק התובנה שבמשימה נשמרים מוצפנים (AES-256-GCM) בעמודות
+  `entries.content_enc`, `action_items.title_enc`, `action_items.source_content_enc`. לא מוצפנים: שמות שדות וצוותים, מיילים, משויכים ותאריכים.
+- **מפתח לכל צוות**, בטבלה `private.team_keys`. נוצר אוטומטית עם הצוות, נמחק רק יחד איתו, והמסד חוסם שינוי או מחיקה שלו.
+- המפתחות נשמרים **בכוונה באותו מסד נתונים**: הם חלק מהגיבויים שלו ואין מפתח נפרד שאפשר לאבד.
+  לכן ההצפנה מסתירה את הטקסט ממי שמסתכל בטבלאות או בייצוא שלהן, אבל **לא** ממי שיש לו גישה מלאה למסד וקורא גם את המפתחות.
+- ההצפנה והפענוח נעשים בשרת בלבד (`src/lib/team-cipher.ts`). המפתח נשלף עם `get_team_key` / `get_public_link_key`
+  (ל-`service_role` בלבד), נשאר בזיכרון השרת כל עוד המופע רץ, ולא מגיע לדפדפן. ההרשאות לשורות עצמן ממשיכות להיאכף ב-RLS.
+- שורות מלפני ההצפנה נקראות מהעמודות הישנות עד שממירים אותן (`npm run encrypt-content`, ראו README).
+
+### 5.3 שדות ברירת מחדל לצוות חדש
 1. 😄 **ממה אני שמח** – "מה עשה לי טוב לאחרונה?"
 2. 😢 **ממה הייתי עצוב** – "מה הציק לי או העציב אותי?"
 3. 💡 **מה למדתי** – "תובנה או לקח מיוחד"

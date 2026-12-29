@@ -37,6 +37,7 @@ src/
   components/               # קומפוננטות UI (+ בדיקות *.test.tsx)
   lib/                      # לוגיקה טהורה (+ בדיקות), data layer, supabase clients
   lib/auth/                 # session (jose), Google OAuth
+  lib/team-cipher.ts        # הצפנה ופענוח של דיווחים ומשימות, מפתח לכל צוות
   proxy.ts                  # הגנה על נתיבים (Next 16 "Proxy")
 supabase/
   migrations/               # סכמת מסד הנתונים, RLS ו-RPC
@@ -75,6 +76,24 @@ npm run build       # build production
 בדיקות ההרשאות במסד הנתונים: להריץ את `supabase/tests/rls_test.sql` ב-Supabase SQL Editor
 (או `psql "$DATABASE_URL" -f supabase/tests/rls_test.sql`). הסקריפט רץ בטרנזקציה שמסתיימת ב-`ROLLBACK`
 ומדפיס `ALL RLS TESTS PASSED`.
+
+## הצפנת התוכן
+
+הדיווחים והמשימות נשמרים מוצפנים, עם מפתח נפרד לכל צוות שנשמר במסד הנתונים (פרטים ומגבלות: [`docs/SPEC.md`](docs/SPEC.md), סעיף 5.2).
+
+המרת נתונים שנשמרו לפני ההצפנה – לפי הסדר:
+
+1. להחיל את `supabase/migrations/20261229000000_encrypt_content.sql` – **לפני** שהגרסה החדשה עולה (הגרסה הקודמת ממשיכה לעבוד איתה).
+2. להעלות את הגרסה החדשה ולוודא שהיא עובדת.
+3. להריץ, עם `.env.local` שמצביע על המסד:
+
+```bash
+npm run encrypt-content              # מצב בלבד, לא משנה כלום
+npm run encrypt-content -- encrypt   # מוסיף עותק מוצפן, הטקסט הגלוי נשאר
+npm run encrypt-content -- purge     # מוחק טקסט גלוי, רק בשורות שהעותק המוצפן שלהן נפתח לאותו טקסט בדיוק
+```
+
+אפשר לעצור ולהריץ שוב בכל שלב. אחרי `purge` אי אפשר לחזור לגרסה שלפני ההצפנה. גיבויים ישנים של המסד עדיין מכילים את הטקסט הגלוי עד שהם נמחקים.
 
 ## הרשאות – בקצרה
 

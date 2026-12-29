@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/data";
+import { getTeamCipher, logCipherError } from "@/lib/team-cipher";
 import { dbErrorMessage } from "@/lib/errors";
 import { entryContentSchema, firstError, uuidSchema } from "@/lib/validation";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
@@ -19,10 +20,13 @@ export async function createEntry(
   if (!parsed.success) return fail(firstError(parsed.error));
 
   const supabase = await createClient();
+  const cipher = await getTeamCipher(teamId).catch(logCipherError);
+  if (!cipher) return fail("שליחת הדיווח נכשלה");
+  const contentEnc = cipher.encrypt(parsed.data);
   // Anonymous entries are written by a database function that stores no author at all.
   const { error } = anonymous
-    ? await supabase.rpc("submit_anonymous_entry", { p_team_id: teamId, p_field_id: fieldId, p_content: parsed.data })
-    : await supabase.from("entries").insert({ team_id: teamId, field_id: fieldId, content: parsed.data });
+    ? await supabase.rpc("submit_anonymous_entry", { p_team_id: teamId, p_field_id: fieldId, p_content_enc: contentEnc })
+    : await supabase.from("entries").insert({ team_id: teamId, field_id: fieldId, content_enc: contentEnc });
   if (error) return fail(dbErrorMessage(error, "שליחת הדיווח נכשלה"));
   refresh();
   return ok();
@@ -35,9 +39,21 @@ export async function updateEntry(entryId: string, fieldId: string, content: str
   if (!parsed.success) return fail(firstError(parsed.error));
 
   const supabase = await createClient();
+  const { data: entry, error: findError } = await supabase
+    .from("entries")
+    .select("team_id")
+    .eq("id", entryId)
+    .eq("author_id", user.id)
+    .maybeSingle();
+  if (findError) return fail(dbErrorMessage(findError, "שמירת הדיווח נכשלה"));
+  if (!entry) return fail("הדיווח לא נמצא");
+
+  const cipher = await getTeamCipher(entry.team_id).catch(logCipherError);
+  if (!cipher) return fail("שמירת הדיווח נכשלה");
   const { data, error } = await supabase
     .from("entries")
-    .update({ content: parsed.data, field_id: fieldId })
+    // clears the plaintext of a report from before the encryption
+    .update({ content: null, content_enc: cipher.encrypt(parsed.data), field_id: fieldId })
     .eq("id", entryId)
     .eq("author_id", user.id)
     .select("id");

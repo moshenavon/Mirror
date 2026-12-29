@@ -12,6 +12,7 @@ import { teamPermissions, type TeamPermissions } from "@/lib/permissions";
 import { sortByPosition } from "@/lib/fields";
 import type { ActionItem } from "@/lib/action-items";
 import { buildMentionables, type Mentionable } from "@/lib/mentions";
+import { getTeamCipher } from "@/lib/team-cipher";
 
 export type CurrentUser = SessionUser;
 
@@ -93,7 +94,18 @@ export const getFields = cache(async (teamId: string, activeOnly = false): Promi
   return activeOnly ? fields.filter((f) => f.is_active) : fields;
 });
 
-export type Entry = Tables<"entries">;
+/** An entry with its text decrypted. */
+export type Entry = Omit<Tables<"entries">, "content" | "content_enc"> & { content: string };
+
+/** Replaces the stored text of rows the user was allowed to read with the readable one. */
+async function decryptContent<T extends { content: string | null; content_enc: string | null }>(
+  teamId: string,
+  rows: T[],
+): Promise<(Omit<T, "content" | "content_enc"> & { content: string })[]> {
+  if (!rows.length) return [];
+  const cipher = await getTeamCipher(teamId);
+  return rows.map(({ content, content_enc, ...row }) => ({ ...row, content: cipher.read(content_enc, content) ?? "" }));
+}
 
 export async function getMyEntries(teamId: string): Promise<Entry[]> {
   const user = await getCurrentUser();
@@ -106,7 +118,7 @@ export async function getMyEntries(teamId: string): Promise<Entry[]> {
     .order("created_at", { ascending: false })
     .limit(500);
   if (error) throw new Error(error.message);
-  return data ?? [];
+  return decryptContent(teamId, data ?? []);
 }
 
 export type Member = Tables<"team_members"> & {
@@ -156,7 +168,7 @@ export const getMentionables = cache(async (teamId: string): Promise<Mentionable
   return fetchMentionables({ id: user.id, email: user.email }, teamId);
 });
 
-export type InsightRow = RpcReturn<"get_insights">[number];
+export type InsightRow = Omit<RpcReturn<"get_insights">[number], "content" | "content_enc"> & { content: string };
 
 export async function getInsights(teamId: string, fromIso: string, toIso: string): Promise<InsightRow[]> {
   const supabase = await createClient();
@@ -165,7 +177,7 @@ export async function getInsights(teamId: string, fromIso: string, toIso: string
     if (error.code === "42501") notFound();
     throw new Error(error.message);
   }
-  return data ?? [];
+  return decryptContent(teamId, data ?? []);
 }
 
 export type AchievementRow = RpcReturn<"get_achievements">[number];
@@ -189,13 +201,15 @@ export async function getActionItems(teamId: string): Promise<ActionItem[]> {
     if (error.code === "42501") notFound();
     throw new Error(error.message);
   }
-  return (data ?? []).map((r) => ({
+  if (!data?.length) return [];
+  const cipher = await getTeamCipher(teamId);
+  return data.map((r) => ({
     id: r.id,
-    title: r.title,
+    title: cipher.read(r.title_enc, r.title) ?? "",
     entryId: r.entry_id,
     fieldLabel: r.field_label,
     fieldEmoji: r.field_emoji,
-    sourceContent: r.source_content,
+    sourceContent: cipher.read(r.source_content_enc, r.source_content),
     createdAt: r.created_at,
     createdByName: r.created_by_name,
     doneAt: r.done_at,

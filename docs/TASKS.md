@@ -76,6 +76,16 @@
 | 36 | מסך המשימות: כפתור סינון (חבר צוות / משויכות אליי / לא משויכות), התקדמות והודעת "כל המשימות בוצעו" לפי הסינון | ✅ |
 | 37 | החלת המיגרציה `20261117000000_action_item_assignees.sql` ב-Supabase | ✅ |
 
+## שלב 6 – הצפנת התוכן
+
+| # | משימה | סטטוס |
+|---|-------|:----:|
+| 38 | מפתח לכל צוות + עמודות מוצפנות – migration `20261229000000_encrypt_content.sql`, RPC, בדיקות RLS (מול Postgres 16 מקומי, כולל שדרוג ממסד קיים) | ✅ |
+| 39 | הצפנה ופענוח בשרת לדיווחים, קישור ציבורי, תובנות ומשימות | ✅ |
+| 40 | סקריפט המרה `npm run encrypt-content` (מצב / הצפנה / מחיקת הטקסט הגלוי) | ✅ |
+| 41 | החלת המיגרציה ב-Supabase – לפני העלאת הגרסה | 🧑 |
+| 42 | הרצת ההמרה על הנתונים הקיימים – אחרי העלאת הגרסה | 🧑 |
+
 ## פעולות שנדרשות מהמשתמש (בסוף)
 
 1. **מסד הנתונים** – Supabase → SQL Editor → הכי פשוט: להריץ את `supabase/mirror_all_migrations.sql` (כל המיגרציות בקובץ אחד, בטוח גם אם חלקן כבר הוחלו).
@@ -85,7 +95,8 @@
    `supabase/migrations/20261111190000_action_items.sql` (Action items),
    `supabase/migrations/20261111200000_public_link_identity.sql` (קישור ציבורי עם חובת הזדהות),
    `supabase/migrations/20261111210000_public_link_join.sql` (הצטרפות לצוות דרך הקישור),
-   `supabase/migrations/20261117000000_action_item_assignees.sql` (תיוג ושיוך משימות).
+   `supabase/migrations/20261117000000_action_item_assignees.sql` (תיוג ושיוך משימות),
+   `supabase/migrations/20261229000000_encrypt_content.sql` (הצפנת התוכן; ראו README לסדר הפעולות).
    אחר כך להריץ את `supabase/tests/rls_test.sql` → צפוי `ALL RLS TESTS PASSED`.
 2. **Google Cloud Console** → APIs & Services → Credentials → Create OAuth client ID → Web application:
    - Authorized JavaScript origins: `https://mirror-six-gray.vercel.app`, `http://localhost:3000`
