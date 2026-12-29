@@ -14,7 +14,8 @@ export type Database = {
       entries: {
         Row: {
           author_id: string | null;
-          content: string;
+          content: string | null;
+          content_enc: string | null;
           created_at: string;
           field_id: string;
           id: string;
@@ -23,7 +24,8 @@ export type Database = {
         };
         Insert: {
           author_id?: string | null;
-          content: string;
+          content?: string | null;
+          content_enc?: string | null;
           created_at?: string;
           field_id: string;
           id?: string;
@@ -31,7 +33,8 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
-          content?: string;
+          content?: string | null;
+          content_enc?: string | null;
           field_id?: string;
         };
         Relationships: [
@@ -194,7 +197,8 @@ export type Database = {
           author_email: string | null;
           author_id: string | null;
           author_name: string | null;
-          content: string;
+          content: string | null;
+          content_enc: string | null;
           created_at: string;
           entry_id: string;
           field_id: string;
@@ -222,8 +226,16 @@ export type Database = {
         Args: { p_field_ids: string[]; p_team_id: string };
         Returns: undefined;
       };
+      get_team_key: {
+        Args: { p_team_id: string };
+        Returns: string | null;
+      };
+      get_public_link_key: {
+        Args: { p_token: string };
+        Returns: { team_id: string; key: string }[];
+      };
       submit_anonymous_entry: {
-        Args: { p_team_id: string; p_field_id: string; p_content: string };
+        Args: { p_team_id: string; p_field_id: string; p_content_enc: string };
         Returns: undefined;
       };
       regenerate_public_token: {
@@ -239,11 +251,11 @@ export type Database = {
         Returns: string;
       };
       submit_public_entry: {
-        Args: { p_token: string; p_field_id: string; p_content: string };
+        Args: { p_token: string; p_field_id: string; p_content_enc: string };
         Returns: undefined;
       };
       create_action_item: {
-        Args: { p_team_id: string; p_entry_id: string; p_title: string; p_assignees?: string[] };
+        Args: { p_team_id: string; p_entry_id: string; p_title_enc: string; p_assignees?: string[] };
         Returns: string;
       };
       set_action_item_done: {
@@ -258,12 +270,14 @@ export type Database = {
         Args: { p_team_id: string };
         Returns: {
           id: string;
-          title: string;
+          title: string | null;
+          title_enc: string | null;
           entry_id: string | null;
           field_id: string | null;
           field_label: string | null;
           field_emoji: string | null;
           source_content: string | null;
+          source_content_enc: string | null;
           created_at: string;
           created_by_name: string | null;
           done_at: string | null;

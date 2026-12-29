@@ -14,7 +14,7 @@ insert into public.profiles (id, google_sub, email, full_name, avatar_url) value
   ('00000000-0000-0000-0000-00000000000c', 'test-g-c', 'carol@example.com', 'Carol Outsider', null);
 
 create temporary table t_ctx (k text primary key, v text) on commit drop;
-grant all on t_ctx to authenticated, anon;
+grant all on t_ctx to authenticated, anon, service_role;
 
 -- ---------- alice creates a team ----------
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
@@ -641,8 +641,175 @@ begin
   perform public.delete_action_item((select v::uuid from t_ctx where k = 'ai2'));
   assert (select count(*) from public.get_action_items(v_team)) = 1, 'admin deleted an action item';
 
+end $$;
+
+-- ---------- encryption: keys are for the server only ----------
+do $$
+declare v_team uuid := (select v::uuid from t_ctx where k = 'team');
+begin
+  begin
+    perform public.get_team_key(v_team);
+    raise exception 'admin fetched the team key';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.get_public_link_key('x');
+    raise exception 'admin fetched a key by link';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform 1 from private.team_keys;
+    raise exception 'admin read the keys table';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+reset role;
+set local role anon;
+do $$
+begin
+  begin
+    perform public.get_team_key(gen_random_uuid());
+    raise exception 'anon fetched a team key';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.get_public_link_key('x');
+    raise exception 'anon fetched a key by link';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+reset role;
+set local role service_role;
+do $$
+declare
+  v_team uuid := (select v::uuid from t_ctx where k = 'team');
+  v_token text := (select public_token from public.teams where id = v_team);
+begin
+  assert length(decode(public.get_team_key(v_team), 'base64')) = 32, 'every new team gets a 256-bit key';
+  assert public.get_team_key(gen_random_uuid()) is null, 'no key for an unknown team';
+  assert (select k.team_id = v_team and k.key = public.get_team_key(v_team) from public.get_public_link_key(v_token) k),
+    'enabled link resolves to its team and key';
+  assert (select count(*) from public.get_public_link_key('nope')) = 0, 'unknown link has no key';
+  begin
+    perform 1 from private.team_keys;
+    raise exception 'service role read the keys table directly';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+reset role;
+do $$
+declare v_team uuid := (select v::uuid from t_ctx where k = 'team');
+begin
+  assert (select count(*) from private.team_keys) = (select count(*) from public.teams), 'one key per team';
+  begin
+    update private.team_keys set key = encode(extensions.gen_random_bytes(32), 'base64') where team_id = v_team;
+    raise exception 'team key was changed';
+  exception when sqlstate 'P0001' then
+    if sqlerrm not like 'Team keys cannot%' then raise; end if;
+  end;
+  begin
+    delete from private.team_keys where team_id = v_team;
+    raise exception 'team key was deleted';
+  exception when sqlstate 'P0001' then
+    if sqlerrm not like 'Team keys cannot%' then raise; end if;
+  end;
+end $$;
+
+-- ---------- encryption: encrypted writes, reads and conversion ----------
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+set local role authenticated;
+do $$
+declare
+  v_team  uuid := (select v::uuid from t_ctx where k = 'team');
+  v_token text := (select public_token from public.my_teams() where id = v_team);
+  v_field uuid := (select id from public.team_fields where team_id = v_team and is_active order by position limit 1);
+  v_entry uuid;
+  v_item  uuid;
+  v_n     int;
+begin
+  insert into public.entries (team_id, field_id, content_enc) values (v_team, v_field, 'v1.mine') returning id into v_entry;
+  perform public.submit_anonymous_entry(p_team_id => v_team, p_field_id => v_field, p_content_enc => 'v1.anon');
+  update public.teams set public_requires_identity = false where id = v_team;
+  perform public.submit_public_entry(p_token => v_token, p_field_id => v_field, p_content_enc => 'v1.public');
+  update public.teams set public_requires_identity = true where id = v_team;
+  perform public.submit_public_entry(p_token => v_token, p_field_id => v_field, p_content_enc => 'v1.identified');
+
+  select count(*) into v_n from public.get_insights(v_team, now() - interval '1 day', now() + interval '1 day')
+    where content is null and content_enc in ('v1.mine', 'v1.anon', 'v1.public', 'v1.identified');
+  assert v_n = 4, 'encrypted entries are stored and returned without plaintext';
+  assert (select count(*) from public.get_insights(v_team, now() - interval '1 day', now() + interval '1 day')
+          where content_enc in ('v1.anon', 'v1.public') and is_anonymous) = 2, 'encrypted anonymous entries have no author';
+
+  v_item := public.create_action_item(p_team_id => v_team, p_entry_id => v_entry, p_title_enc => 'v1.title');
+  assert (select title is null and title_enc = 'v1.title' and source_content is null and source_content_enc = 'v1.mine'
+          from public.get_action_items(v_team) where id = v_item), 'action item keeps only encrypted text';
+
+  begin
+    insert into public.entries (team_id, field_id) values (v_team, v_field);
+    raise exception 'entry without any content accepted';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.entries (team_id, field_id, content_enc) values (v_team, v_field, 'plain text');
+    raise exception 'plaintext accepted as encrypted content';
+  exception when check_violation then null;
+  end;
+
+  -- the previous version of the app writes plaintext over an encrypted entry
+  update public.entries set content = 'edited by old version' where id = v_entry;
+  assert (select content_enc is null from public.entries where id = v_entry), 'stale encrypted copy is dropped';
+  insert into t_ctx values ('enc_entry', v_entry::text), ('enc_item', v_item::text);
+end $$;
+
+-- members without the insights permission get the title but not the source
+reset role;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+update public.teams set insights_visibility = 'admins' where id = (select v::uuid from t_ctx where k = 'team');
+insert into public.team_members (team_id, email, role)
+  values ((select v::uuid from t_ctx where k = 'team'), 'alice@example.com', 'member')
+  on conflict (team_id, email) do update set role = 'member';
+set local role authenticated;
+do $$
+begin
+  assert (select title_enc = 'v1.title' and source_content_enc is null
+          from public.get_action_items((select v::uuid from t_ctx where k = 'team'))
+          where id = (select v::uuid from t_ctx where k = 'enc_item')), 'member does not get the encrypted source insight';
+end $$;
+
+-- converting an existing row is not an edit
+reset role;
+alter table public.entries disable trigger entries_touch_updated_at;
+update public.entries set updated_at = '2020-01-01' where id = (select v::uuid from t_ctx where k = 'enc_entry');
+alter table public.entries enable trigger entries_touch_updated_at;
+set local role service_role;
+do $$
+declare v_entry uuid := (select v::uuid from t_ctx where k = 'enc_entry');
+begin
+  update public.entries set content_enc = 'v1.converted' where id = v_entry;
+  assert (select content is not null and content_enc = 'v1.converted' from public.entries where id = v_entry), 'conversion keeps the plaintext';
+  update public.entries set content = null where id = v_entry;
+  assert (select content is null and content_enc = 'v1.converted' from public.entries where id = v_entry), 'plaintext removed';
+  assert (select updated_at = '2020-01-01' from public.entries where id = v_entry), 'conversion does not mark the entry as edited';
+end $$;
+
+reset role;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+set local role authenticated;
+do $$
+declare v_team uuid := (select v::uuid from t_ctx where k = 'team');
+begin
   delete from public.teams where id = v_team;
   assert (select count(*) from public.my_teams()) = 0, 'team deleted (cascade)';
+end $$;
+
+reset role;
+do $$
+begin
+  assert (select count(*) from private.team_keys where team_id = (select v::uuid from t_ctx where k = 'team')) = 0,
+    'deleting the team deletes its key';
 end $$;
 
 reset role;
