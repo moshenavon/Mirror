@@ -81,7 +81,10 @@ npm run build       # build production
 
 הדיווחים והמשימות נשמרים מוצפנים, עם מפתח נפרד לכל צוות שנשמר במסד הנתונים (פרטים ומגבלות: [`docs/SPEC.md`](docs/SPEC.md), סעיף 5.2).
 
-המרת נתונים שנשמרו לפני ההצפנה – לפי הסדר:
+**בפרודקשן ההמרה הושלמה (29.12.2026)** ולא נשאר טקסט גלוי בטבלאות, ולכן אין לחזור לגרסה שלפני ההצפנה.
+בייצוא או העברה של חלק מהטבלאות חייבים לכלול גם את `private.team_keys`, אחרת התוכן לא ייפתח.
+
+המרה של מסד אחר שיש בו נתונים מלפני ההצפנה – לפי הסדר:
 
 1. להחיל את `supabase/migrations/20261229000000_encrypt_content.sql` – **לפני** שהגרסה החדשה עולה (הגרסה הקודמת ממשיכה לעבוד איתה).
 2. להעלות את הגרסה החדשה ולוודא שהיא עובדת.
@@ -109,8 +112,8 @@ npm run encrypt-content -- purge     # מוחק טקסט גלוי, רק בשור
 ### הגדרות חד-פעמיות
 
 1. **Google Cloud Console** → APIs & Services → Credentials → *Create OAuth client ID* → *Web application*:
-   - Authorized JavaScript origins: `https://mirror-six-gray.vercel.app`, `http://localhost:3000`
-   - Authorized redirect URIs: `https://mirror-six-gray.vercel.app/auth/callback`, `http://localhost:3000/auth/callback`
+   - Authorized JavaScript origins: `https://mirror-miro.vercel.app`, `http://localhost:3000`
+   - Authorized redirect URIs: `https://mirror-miro.vercel.app/auth/callback`, `http://localhost:3000/auth/callback`
    - (OAuth consent screen: שם האפליקציה Mirror + הלוגו, scopes: `openid email profile`)
 2. **Supabase** → Project Settings → JWT Keys → להעתיק את ה-*Legacy JWT secret* למשתנה `SUPABASE_JWT_SECRET` ב-Vercel.
 3. **Vercel** → Settings → Environment Variables: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SUPABASE_JWT_SECRET`
